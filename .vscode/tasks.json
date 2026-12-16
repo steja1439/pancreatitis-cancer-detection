@@ -1,0 +1,56 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Web Frontend (http://127.0.0.1:8000)",
+      "type": "shell",
+      "command": "${config:python.defaultInterpreterPath}",
+      "args": ["app.py", "--host", "127.0.0.1", "--port", "8000"],
+      "isBackground": true,
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "Run Pytest Suite",
+      "type": "shell",
+      "command": "${config:python.defaultInterpreterPath}",
+      "args": ["-m", "pytest", "-v", "tests"],
+      "group": "test",
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "Run Full Pipeline",
+      "type": "shell",
+      "command": "${config:python.defaultInterpreterPath}",
+      "args": ["run_pipeline.py"],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "Train U-Net Only",
+      "type": "shell",
+      "command": "${config:python.defaultInterpreterPath}",
+      "args": [
+        "-m", "src.train_segmentation",
+        "--manifest", "data/processed/segmentation/seg_manifest.csv",
+        "--ckpt-dir", "checkpoints",
+        "--epochs", "10",
+        "--batch-size", "8"
+      ],
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "Train ResNet50-CBAM Only",
+      "type": "shell",
+      "command": "${config:python.defaultInterpreterPath}",
+      "args": [
+        "-m", "src.train_classifier",
+        "--manifest", "data/processed/classification/demo_cls_manifest.csv",
+        "--ckpt-dir", "checkpoints",
+        "--backbone", "resnet50_cbam",
+        "--epochs", "10",
+        "--batch-size", "16"
+      ],
+      "presentation": { "reveal": "always" }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Python / Pytest / IDE caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Large raw/processed datasets (exceeds GitHub limits; regenerated via run_pipeline.py)
+data/raw/
+data/processed/
+data/user_dataset/
+
+# Large ablation model weights (vgg16_ce_best.pt is 512 MB > 100 MB GitHub limit)
+outputs/ablation_checkpoints/*.pt
+
+# Temporary web upload artifacts generated at runtime
+outputs/web_predictions/*
+!outputs/web_predictions/.gitkeep

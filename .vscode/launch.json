@@ -1,0 +1,145 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch Web Frontend (FastAPI)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "args": [
+        "--host", "127.0.0.1",
+        "--port", "8000"
+      ]
+    },
+    {
+      "name": "Run Full Pipeline (Default)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_pipeline.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "args": [
+        "--seg-epochs", "10",
+        "--cls-epochs", "10",
+        "--ablation-epochs", "5"
+      ]
+    },
+    {
+      "name": "Run Quick Pipeline (15 Cases)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_pipeline.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "args": [
+        "--max-cases", "15",
+        "--seg-epochs", "5",
+        "--cls-epochs", "5",
+        "--ablation-epochs", "3"
+      ]
+    },
+    {
+      "name": "1. Preprocess Task002_Pancreas",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.data.preprocess",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--ct-dir", "data/raw/Task002_Pancreas/CT",
+        "--mask-dir", "data/raw/Task002_Pancreas/GroundTruth",
+        "--out-dir", "data/processed/segmentation"
+      ]
+    },
+    {
+      "name": "2. Train Stage 1 U-Net",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.train_segmentation",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--manifest", "data/processed/segmentation/seg_manifest.csv",
+        "--ckpt-dir", "checkpoints",
+        "--epochs", "10",
+        "--batch-size", "8"
+      ]
+    },
+    {
+      "name": "3. Crop Pancreas ROIs",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.utils.roi_crop",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--seg-manifest", "data/processed/segmentation/seg_manifest.csv",
+        "--checkpoint", "checkpoints/unet_best.pt",
+        "--out-dir", "data/processed/classification",
+        "--use-gt-fallback",
+        "--export-full-slice"
+      ]
+    },
+    {
+      "name": "4. Train Stage 2 ResNet50+CBAM",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.train_classifier",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--manifest", "data/processed/classification/demo_cls_manifest.csv",
+        "--ckpt-dir", "checkpoints",
+        "--backbone", "resnet50_cbam",
+        "--epochs", "10",
+        "--batch-size", "16"
+      ]
+    },
+    {
+      "name": "5. Evaluate Classifier",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.evaluate",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--manifest", "data/processed/classification/demo_cls_manifest.csv",
+        "--checkpoint", "checkpoints/resnet50_cbam_focal_best.pt",
+        "--out-dir", "outputs",
+        "--split", "test"
+      ]
+    },
+    {
+      "name": "6. Generate Grad-CAM++ & SHAP",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.explainability.gradcam_shap",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--manifest", "data/processed/classification/demo_cls_manifest.csv",
+        "--checkpoint", "checkpoints/resnet50_cbam_focal_best.pt",
+        "--out-dir", "outputs/explanations",
+        "--num-samples", "6"
+      ]
+    },
+    {
+      "name": "7. Run Baselines & Ablations",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.ablation",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--roi-manifest", "data/processed/classification/demo_cls_manifest.csv",
+        "--out-dir", "outputs",
+        "--epochs", "5"
+      ]
+    }
+  ]
+}

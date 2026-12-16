@@ -1,0 +1,70 @@
+{
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.9376795032397419,
+      "val_acc": 0.6388888888888888,
+      "val_f1": 0.6418219461697723
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.5233929623551921,
+      "val_acc": 0.8888888888888888,
+      "val_f1": 0.8877655677655678
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.2778411874560272,
+      "val_acc": 0.8888888888888888,
+      "val_f1": 0.8877655677655678
+    }
+  ],
+  "test": {
+    "accuracy": 0.9444444444444444,
+    "precision_macro": 0.9523809523809524,
+    "sensitivity_macro": 0.9444444444444445,
+    "specificity_macro": 0.9722222222222222,
+    "f1_macro": 0.9440559440559441,
+    "roc_auc_ovr": 1.0,
+    "confusion_matrix": [
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        0,
+        12,
+        0
+      ],
+      [
+        2,
+        0,
+        10
+      ]
+    ],
+    "per_class": {
+      "normal": {
+        "precision": 0.8571428571428571,
+        "sensitivity": 1.0,
+        "specificity": 0.9166666666666666,
+        "f1": 0.9230769230769231,
+        "support": 12
+      },
+      "pancreatitis": {
+        "precision": 1.0,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0,
+        "support": 12
+      },
+      "cancer": {
+        "precision": 1.0,
+        "sensitivity": 0.8333333333333334,
+        "specificity": 1.0,
+        "f1": 0.9090909090909091,
+        "support": 12
+      }
+    }
+  }
+}
