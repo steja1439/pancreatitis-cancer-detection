@@ -277,3 +277,10 @@ def test_user_dataset_addition_with_date(tmp_path: Path, monkeypatch) -> None:
     assert ds_json["user_total"] == 2
     assert len(ds_json["recent_records"]) == 2
 
+    # 4. Verify /api/samples falls back cleanly to bundled assets/samples when data/ is absent
+    monkeypatch.setattr(app_module, "SEG_MANIFEST", tmp_path / "missing_seg.csv")
+    monkeypatch.setattr(app_module, "DEMO_MANIFEST", tmp_path / "missing_demo.csv")
+    res_fallback = client.get("/api/samples")
+    assert res_fallback.status_code == 200
+    assert len(res_fallback.json()["samples"]) == 4
+

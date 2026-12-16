@@ -30,6 +30,7 @@ COMBINED_MANIFEST = PROJECT_ROOT / "data" / "processed" / "classification" / "cl
 USER_DATASET_DIR = PROJECT_ROOT / "data" / "user_dataset"
 USER_MANIFEST = USER_DATASET_DIR / "user_cls_manifest.csv"
 SEG_MANIFEST = PROJECT_ROOT / "data" / "processed" / "segmentation" / "seg_manifest.csv"
+BUNDLED_SAMPLES_DIR = PROJECT_ROOT / "assets" / "samples"
 BASE_MANIFEST_CANDIDATES = [REAL_MANIFEST, DEMO_MANIFEST]
 
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".npy", ".npz", ".nii", ".gz"}
@@ -199,6 +200,26 @@ def list_samples() -> Dict[str, List[Dict[str, str]]]:
                             "path": str(p.relative_to(PROJECT_ROOT)),
                         }
                     )
+
+    if not samples and BUNDLED_SAMPLES_DIR.exists():
+        bundled_specs = [
+            ("ct_test_021_z0024", "Full CT Slice (Patient 021, z=24, U-Net Crop)", "normal", "full_ct", "ct_test_021_z0024.npz"),
+            ("roi_test_normal", "Test ROI Sample (Normal, Patient 045)", "normal", "roi", "roi_normal_045_z0004.png"),
+            ("roi_test_pancreatitis", "Test ROI Sample (Pancreatitis, Patient 071)", "pancreatitis", "roi", "roi_pancreatitis_071_z0036.png"),
+            ("roi_test_cancer", "Test ROI Sample (Cancer, Patient 067)", "cancer", "roi", "roi_cancer_067_z0017.png"),
+        ]
+        for sid, label, gt, mode, fname in bundled_specs:
+            p = BUNDLED_SAMPLES_DIR / fname
+            if p.exists():
+                samples.append(
+                    {
+                        "id": sid,
+                        "label": label,
+                        "ground_truth": gt,
+                        "mode": mode,
+                        "path": str(p.relative_to(PROJECT_ROOT)),
+                    }
+                )
 
     return {"samples": samples}
 
