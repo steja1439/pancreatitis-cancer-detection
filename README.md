@@ -67,7 +67,7 @@ pancreatic-cancer-detection/
   and pass `--cls-manifest data/processed/classification/cls_manifest.csv` to `run_pipeline.py`.
 
 ## Running in VS Code
-1. Open the folder `C:\Users\steja\.gemini\antigravity\scratch\pancreatic-cancer-detection` in **VS Code** (`File -> Open Folder...`).
+1. Open the folder https://github.com/steja1439/pancreatitis-cancer-detection.git` in **VS Code** (`File -> Open Folder...`).
 2. Select the Python interpreter `C:\Users\steja\anaconda3\python.exe` (preconfigured in `.vscode/settings.json`).
 3. Use **Run and Debug (`Ctrl+Shift+D`)** to launch any stage or `"Run Full Pipeline (Default)"`, or run from the VS Code integrated terminal:
    ```powershell
