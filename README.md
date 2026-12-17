@@ -40,23 +40,28 @@ pancreatic-cancer-detection/
 │   ├── train_classifier.py             # Stage 2 training (Focal Loss + AdamW + optional AMP)
 │   ├── evaluate.py                     # Confusion matrix, ROC curves, source-bias & stage breakdown
 │   └── ablation.py                     # Automated baseline & ablation comparison runner
+├── assets/
+│   └── samples/                        # Bundled held-out test CT/ROI scans for instant demo
+├── scripts/
+│   └── build_vercel_site.py            # Builds vercel_dist/ static hybrid bundle with XAI maps
+├── vercel_dist/                        # Static Vercel deployment output (precomputed samples + UI)
 ├── tests/
-│   └── test_pipeline.py                # Automated pytest suite
+│   └── test_pipeline.py                # Automated pytest suite (7 unit & API integration tests)
 ├── frontend/
-│   ├── index.html                      # Diagnostic web UI (upload, verdict, XAI, metrics)
+│   ├── index.html                      # Diagnostic web UI (upload, date-tracked dataset, XAI, metrics)
 │   ├── styles.css                      # Dark clinical UI styling
-│   └── app.js                          # Frontend API client & interactive visualizers
-├── app.py                              # FastAPI web backend serving UI + inference API
+│   └── app.js                          # Frontend API client & static-hybrid fallback
+├── app.py                              # FastAPI web backend serving UI, inference API & dataset ingestion
+├── Dockerfile                          # Container image for hosting the PyTorch FastAPI backend
 ├── run_pipeline.py                     # End-to-end local VS Code pipeline runner
 ├── predict.py                          # Single CT/ROI inference + U-Net mask + Grad-CAM++ + SHAP
 └── requirements.txt
 ```
 
-## Dataset Notes (`archive (1).zip`)
-- `archive (1).zip` contains `Task001_LiverTumor`, `Task002_Pancreas`, and `Task003_Multiorgan`.
-- `Task002_Pancreas` provides **CT volumes** (`CT.zip`) and **73 expert binary pancreas masks** (`GroundTruth/*.pkl`, stored as `evalseg.io.segment_array.SegmentArray` with labels `0=background, 1=pancreas`).
-- `extract_pancreas_archive.py` extracts only the GroundTruth-matched `Task002_Pancreas` CT volumes in parallel (skipping `.keepkaggle` and unrelated tasks) and `evalseg_loader.py` decodes `.pkl` masks even if `evalseg` is not installed.
-- **Stage 2 3-class data:** `archive (1).zip` does not contain `pancreatitis` or `cancer` clinical labels. By default, `run_pipeline.py` pairs real `Task002_Pancreas` cropped ROIs (`normal`) with a clearly tagged synthetic lesion demo (`demo_cls_manifest.csv`) so the full Stage 2 pipeline can be verified locally. When you add your real **Pancreatitis** and **Cancer** image/CT folders (e.g., PANORAMA / hospital data), build your real 3-class manifest via:
+## Dataset Notes (`Task002_Pancreas`)
+- `Task002_Pancreas` provides abdominal **CT volumes** (`CT.zip`) and **73 expert binary pancreas masks** (`GroundTruth/*.pkl`, stored as `evalseg.io.segment_array.SegmentArray` with labels `0=background, 1=pancreas`).
+- `extract_pancreas_archive.py` extracts the 73 GroundTruth-matched `Task002_Pancreas` CT volumes in parallel (skipping `.keepkaggle`), and `evalseg_loader.py` decodes `.pkl` masks even if `evalseg` is not installed.
+- **Stage 2 3-class data:** `Task002_Pancreas` provides pancreas segmentation masks without clinical `pancreatitis` or `cancer` labels. By default, `run_pipeline.py` pairs real `Task002_Pancreas` cropped ROIs (`normal`) with a clearly tagged synthetic lesion demo (`demo_cls_manifest.csv`) so the full Stage 2 pipeline can be verified locally. You can add new labeled scans with a required **Scan / Entry Date** directly via the web UI (`data/user_dataset/user_cls_manifest.csv` -> `cls_manifest_combined.csv`) or merge external **Pancreatitis** and **Cancer** folders via:
   ```bash
   python -m src.data.build_cls_manifest \
     --normal-dir data/processed/classification/roi_images/normal \
@@ -66,19 +71,23 @@ pancreatic-cancer-detection/
   ```
   and pass `--cls-manifest data/processed/classification/cls_manifest.csv` to `run_pipeline.py`.
 
+## Live Deployment (Vercel + Docker Backend)
+- **Vercel Frontend:** [https://pancreatitis-cancer-detection.vercel.app](https://pancreatitis-cancer-detection.vercel.app) (built via `python -m scripts.build_vercel_site` into `vercel_dist/`).
+- **Optional Live PyTorch Backend (`Dockerfile`):** Host `app.py` + `checkpoints/` on Hugging Face Spaces, Railway, Render, or Cloud Run using the included `Dockerfile`, then paste that backend URL into the **Connect** bar at the top of the Vercel page for live custom CT scan uploads.
+
 ## Running in VS Code
-1. Open the folder https://github.com/steja1439/pancreatitis-cancer-detection.git` in **VS Code** (`File -> Open Folder...`).
-2. Select the Python interpreter `C:\Users\steja\anaconda3\python.exe` (preconfigured in `.vscode/settings.json`).
-3. Use **Run and Debug (`Ctrl+Shift+D`)** to launch any stage or `"Run Full Pipeline (Default)"`, or run from the VS Code integrated terminal:
+1. Clone [https://github.com/steja1439/pancreatitis-cancer-detection.git](https://github.com/steja1439/pancreatitis-cancer-detection.git) and open the folder in **VS Code** (`File -> Open Folder...`).
+2. Select the Anaconda Python interpreter (`C:\Users\steja\anaconda3\python.exe`, preconfigured in `.vscode/settings.json`).
+3. Use **Run and Debug (`Ctrl+Shift+D`)** to launch **"Launch Web Frontend (FastAPI)"**, **"Run Pytest Suite"**, **"Run Full Pipeline (Default)"**, or stages `1–7`, or run from the VS Code terminal:
    ```powershell
-   # Run full end-to-end pipeline (training, validation, testing, XAI, ablation)
-   python run_pipeline.py
-
-   # Run automated unit & integration tests
-   python -m pytest -v tests
-
    # Launch the web frontend in your browser at http://127.0.0.1:8000
    python app.py
+
+   # Run automated unit & integration tests
+   python -m pytest -v tests/test_pipeline.py
+
+   # Run full end-to-end pipeline (training, validation, testing, XAI, ablation)
+   python run_pipeline.py
 
    # Predict & explain a single CT slice or ROI image via CLI
    python predict.py --input path/to/slice.png --out outputs/prediction_explain.png
