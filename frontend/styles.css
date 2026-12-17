@@ -658,6 +658,78 @@ select {
   display: none !important;
 }
 
+.backend-bar {
+  margin-top: 14px;
+}
+
+.backend-bar-inner {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.backend-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.backend-controls input {
+  width: 300px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.84rem;
+}
+
+.btn-compact {
+  width: auto !important;
+  padding: 7px 12px !important;
+  font-size: 0.82rem !important;
+}
+
+.dataset-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.plot-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.plot-card h4 {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.plot-card img {
+  width: 100%;
+  border-radius: 6px;
+  display: block;
+}
+
 @media (max-width: 960px) {
   .main-grid {
     grid-template-columns: 1fr;

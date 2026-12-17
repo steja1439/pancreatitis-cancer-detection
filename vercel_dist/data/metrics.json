@@ -1,0 +1,239 @@
+{
+  "classification_test": {
+    "accuracy": 0.9722222222222222,
+    "precision_macro": 0.9743589743589745,
+    "sensitivity_macro": 0.9722222222222222,
+    "specificity_macro": 0.9861111111111112,
+    "f1_macro": 0.9721739130434782,
+    "roc_auc_ovr": 0.9976851851851851,
+    "confusion_matrix": [
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        0,
+        12,
+        0
+      ],
+      [
+        1,
+        0,
+        11
+      ]
+    ],
+    "per_class": {
+      "normal": {
+        "precision": 0.9230769230769231,
+        "sensitivity": 1.0,
+        "specificity": 0.9583333333333334,
+        "f1": 0.96,
+        "support": 12
+      },
+      "pancreatitis": {
+        "precision": 1.0,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "f1": 1.0,
+        "support": 12
+      },
+      "cancer": {
+        "precision": 1.0,
+        "sensitivity": 0.9166666666666666,
+        "specificity": 1.0,
+        "f1": 0.9565217391304348,
+        "support": 12
+      }
+    },
+    "source_bias_breakdown": {
+      "Task002_Pancreas": {
+        "count": 12,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "label_counts": {
+          "normal": 12
+        }
+      },
+      "synthetic_demo_from_Task002": {
+        "count": 24,
+        "accuracy": 0.9583333333333334,
+        "f1_macro": 0.6521739130434783,
+        "label_counts": {
+          "pancreatitis": 12,
+          "cancer": 12
+        }
+      }
+    },
+    "stage_specific_breakdown": {
+      "acute_demo": {
+        "count": 12,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "label_counts": {
+          "pancreatitis": 12
+        }
+      },
+      "advanced": {
+        "count": 6,
+        "accuracy": 0.8333333333333334,
+        "f1_macro": 0.45454545454545453,
+        "label_counts": {
+          "cancer": 6
+        }
+      },
+      "early": {
+        "count": 6,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "label_counts": {
+          "cancer": 6
+        }
+      },
+      "none": {
+        "count": 12,
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "label_counts": {
+          "normal": 12
+        }
+      }
+    }
+  },
+  "segmentation": {
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.6803761914372444,
+        "val_dice": 3.778575477030876e-12,
+        "val_iou": 3.778575477030876e-12,
+        "val_loss": 0.6625996649265289
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6489052340388298,
+        "val_dice": 0.3414069586802684,
+        "val_iou": 0.20584130656272448,
+        "val_loss": 0.6573907434940338
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.6339420765638352,
+        "val_dice": 0.27239753355261065,
+        "val_iou": 0.1576737350431512,
+        "val_loss": 0.6280839145183563
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.6246412605047226,
+        "val_dice": 0.31707340461301525,
+        "val_iou": 0.18840596225819536,
+        "val_loss": 0.623624712228775
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.6205241739749908,
+        "val_dice": 0.34077685026587673,
+        "val_iou": 0.2053833749373684,
+        "val_loss": 0.6206592619419098
+      }
+    ],
+    "test": {
+      "dice": 0.3144313762687768,
+      "iou": 0.18654320675057143,
+      "loss": 0.6557264716728873
+    }
+  },
+  "ablation": [
+    {
+      "experiment": "vgg16_ce",
+      "input_mode": "unet_roi",
+      "backbone": "vgg16",
+      "loss": "cross_entropy",
+      "accuracy": 1.0,
+      "precision_macro": 1.0,
+      "sensitivity_macro": 1.0,
+      "specificity_macro": 1.0,
+      "f1_macro": 1.0,
+      "roc_auc_ovr": 1.0
+    },
+    {
+      "experiment": "densenet121_ce",
+      "input_mode": "unet_roi",
+      "backbone": "densenet121",
+      "loss": "cross_entropy",
+      "accuracy": 0.8888888888888888,
+      "precision_macro": 0.9166666666666666,
+      "sensitivity_macro": 0.8888888888888888,
+      "specificity_macro": 0.9444444444444444,
+      "f1_macro": 0.8857142857142857,
+      "roc_auc_ovr": 0.9953703703703703
+    },
+    {
+      "experiment": "resnet50_ce",
+      "input_mode": "unet_roi",
+      "backbone": "resnet50",
+      "loss": "cross_entropy",
+      "accuracy": 0.9444444444444444,
+      "precision_macro": 0.9523809523809524,
+      "sensitivity_macro": 0.9444444444444444,
+      "specificity_macro": 0.9722222222222222,
+      "f1_macro": 0.944055944055944,
+      "roc_auc_ovr": 1.0
+    },
+    {
+      "experiment": "resnet50_focal",
+      "input_mode": "unet_roi",
+      "backbone": "resnet50",
+      "loss": "focal",
+      "accuracy": 0.9444444444444444,
+      "precision_macro": 0.9444444444444444,
+      "sensitivity_macro": 0.9444444444444444,
+      "specificity_macro": 0.9722222222222224,
+      "f1_macro": 0.9444444444444444,
+      "roc_auc_ovr": 0.988425925925926
+    },
+    {
+      "experiment": "resnet50_cbam_ce",
+      "input_mode": "unet_roi",
+      "backbone": "resnet50_cbam",
+      "loss": "cross_entropy",
+      "accuracy": 0.6944444444444444,
+      "precision_macro": 0.7060185185185185,
+      "sensitivity_macro": 0.6944444444444445,
+      "specificity_macro": 0.8472222222222223,
+      "f1_macro": 0.691856452726018,
+      "roc_auc_ovr": 0.7997685185185186
+    },
+    {
+      "experiment": "resnet50_cbam_focal",
+      "input_mode": "unet_roi",
+      "backbone": "resnet50_cbam",
+      "loss": "focal",
+      "accuracy": 0.3333333333333333,
+      "precision_macro": 0.1111111111111111,
+      "sensitivity_macro": 0.3333333333333333,
+      "specificity_macro": 0.6666666666666666,
+      "f1_macro": 0.1666666666666666,
+      "roc_auc_ovr": 0.5891203703703703
+    },
+    {
+      "experiment": "resnet50_cbam_focal_fullslice",
+      "input_mode": "full_slice",
+      "backbone": "resnet50_cbam",
+      "loss": "focal",
+      "accuracy": 0.3333333333333333,
+      "precision_macro": 0.1142857142857142,
+      "sensitivity_macro": 0.3333333333333333,
+      "specificity_macro": 0.6666666666666666,
+      "f1_macro": 0.1702127659574468,
+      "roc_auc_ovr": 0.5243055555555555
+    }
+  ],
+  "plots": {
+    "confusion_matrix": "./data/plots/resnet50_cbam_focal_best_test_cm.png",
+    "roc_curves": "./data/plots/resnet50_cbam_focal_best_test_roc.png",
+    "cls_curves": "./data/plots/resnet50_cbam_focal_training_curves.png",
+    "unet_curves": "./data/plots/unet_training_curves.png"
+  }
+}

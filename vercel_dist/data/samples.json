@@ -1,0 +1,32 @@
+{
+  "samples": [
+    {
+      "id": "ct_test_021_z0024",
+      "label": "Full CT Slice (Patient 021, z=24, U-Net Crop)",
+      "ground_truth": "normal",
+      "mode": "full_ct",
+      "precomputed_url": "./precomputed/ct_test_021_z0024/result.json"
+    },
+    {
+      "id": "roi_test_normal",
+      "label": "Test ROI Sample (Normal, Patient 045)",
+      "ground_truth": "normal",
+      "mode": "roi",
+      "precomputed_url": "./precomputed/roi_test_normal/result.json"
+    },
+    {
+      "id": "roi_test_pancreatitis",
+      "label": "Test ROI Sample (Pancreatitis, Patient 071)",
+      "ground_truth": "pancreatitis",
+      "mode": "roi",
+      "precomputed_url": "./precomputed/roi_test_pancreatitis/result.json"
+    },
+    {
+      "id": "roi_test_cancer",
+      "label": "Test ROI Sample (Cancer, Patient 067)",
+      "ground_truth": "cancer",
+      "mode": "roi",
+      "precomputed_url": "./precomputed/roi_test_cancer/result.json"
+    }
+  ]
+}

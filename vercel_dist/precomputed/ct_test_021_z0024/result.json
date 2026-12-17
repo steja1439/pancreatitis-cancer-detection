@@ -1,0 +1,28 @@
+{
+  "run_id": "ct_test_021_z0024",
+  "patient_id": "Demo-NORMAL",
+  "filename": "ct_test_021_z0024.npz",
+  "prediction": "normal",
+  "disease_detected": false,
+  "severity": "normal",
+  "verdict_title": "No Disease Detected: Normal Pancreas",
+  "verdict_summary": "The analyzed pancreatic region aligns with normal pancreatic parenchyma without malignant or inflammatory markers.",
+  "confidence": 0.4844413101673126,
+  "disease_probability": 0.5155587047338486,
+  "probabilities": {
+    "normal": 0.4844413101673126,
+    "pancreatitis": 0.17973525822162628,
+    "cancer": 0.3358234465122223
+  },
+  "slice_idx": 0,
+  "total_slices": 1,
+  "pancreas_area_pct": 2.17,
+  "used_unet_segmentation": true,
+  "combined_image_url": "./precomputed/ct_test_021_z0024/combined_explain.png",
+  "panel_urls": {
+    "segmentation": "./precomputed/ct_test_021_z0024/segmentation.png",
+    "roi": "./precomputed/ct_test_021_z0024/roi.png",
+    "gradcam": "./precomputed/ct_test_021_z0024/gradcam.png",
+    "shap": "./precomputed/ct_test_021_z0024/shap.png"
+  }
+}

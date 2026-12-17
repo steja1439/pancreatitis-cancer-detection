@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "classifier_ready": true,
+  "unet_ready": true,
+  "mode": "vercel_static"
+}

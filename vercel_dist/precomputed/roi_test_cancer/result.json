@@ -1,0 +1,28 @@
+{
+  "run_id": "roi_test_cancer",
+  "patient_id": "Demo-CANCER",
+  "filename": "roi_cancer_067_z0017.png",
+  "prediction": "cancer",
+  "disease_detected": true,
+  "severity": "high",
+  "verdict_title": "Disease Detected: Pancreatic Cancer Indicators",
+  "verdict_summary": "The ResNet50-CBAM model detected focal imaging features consistent with pancreatic malignancy. Review the Grad-CAM++ and SHAP regions and consult a radiologist for clinical confirmation.",
+  "confidence": 0.8382435441017151,
+  "disease_probability": 0.8816582374274731,
+  "probabilities": {
+    "normal": 0.11834181845188141,
+    "pancreatitis": 0.04341469332575798,
+    "cancer": 0.8382435441017151
+  },
+  "slice_idx": 0,
+  "total_slices": 1,
+  "pancreas_area_pct": 0.0,
+  "used_unet_segmentation": false,
+  "combined_image_url": "./precomputed/roi_test_cancer/combined_explain.png",
+  "panel_urls": {
+    "segmentation": "./precomputed/roi_test_cancer/segmentation.png",
+    "roi": "./precomputed/roi_test_cancer/roi.png",
+    "gradcam": "./precomputed/roi_test_cancer/gradcam.png",
+    "shap": "./precomputed/roi_test_cancer/shap.png"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "user_total": 0,
+  "user_counts": {
+    "normal": 0,
+    "pancreatitis": 0,
+    "cancer": 0
+  },
+  "combined_total": 219,
+  "combined_counts": {
+    "normal": 75,
+    "pancreatitis": 72,
+    "cancer": 72
+  },
+  "active_manifest": "data/processed/classification/demo_cls_manifest.csv",
+  "user_manifest": "data/user_dataset/user_cls_manifest.csv",
+  "recent_records": []
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pancreatic Cancer Detection — U-Net + ResNet50-CBAM</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="./static/styles.css" />
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,20 @@
       </div>
     </div>
   </header>
+
+  <section class="container backend-bar hidden" id="backendBar">
+    <div class="backend-bar-inner">
+      <div>
+        <strong>Static Demo Mode (Vercel):</strong>
+        <span class="muted">Precomputed held-out CT/ROI samples, metrics, and Grad-CAM++/SHAP work directly. For live custom scan inference, connect a running <code>app.py</code> backend URL (local or Docker/HF Space):</span>
+      </div>
+      <div class="backend-controls">
+        <input id="backendUrlInput" type="url" placeholder="https://your-backend-url or http://127.0.0.1:8000" />
+        <button type="button" class="btn-secondary btn-compact" id="saveBackendUrlBtn">Connect</button>
+        <button type="button" class="btn-secondary btn-compact" id="clearBackendUrlBtn">Reset</button>
+      </div>
+    </div>
+  </section>
 
   <main class="container main-grid">
     <!-- Left Column: Patient Scan Input -->
@@ -211,7 +225,10 @@
     <section class="card metrics-card">
       <div class="metrics-header">
         <h2>4. Dataset Contributions &amp; Saved Patient Records</h2>
-        <span class="muted" id="datasetManifestLabel">Loading dataset status...</span>
+        <div class="dataset-actions">
+          <span class="muted" id="datasetManifestLabel">Loading dataset status...</span>
+          <button type="button" class="btn-link hidden" id="exportCsvBtn">Download CSV</button>
+        </div>
       </div>
       <div id="datasetBody" class="metrics-body">
         <span class="muted">Loading dataset records...</span>
@@ -219,6 +236,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script src="./static/app.js"></script>
 </body>
 </html>

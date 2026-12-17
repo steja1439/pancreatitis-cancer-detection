@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pancreatic Cancer Detection — U-Net + ResNet50-CBAM</title>
+  <link rel="stylesheet" href="./static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">AI</div>
+        <div>
+          <h1>Pancreatic Disease Detection Portal</h1>
+          <p class="subtitle">Hybrid U-Net Segmentation + ResNet50-CBAM Classifier + Grad-CAM++ &amp; SHAP</p>
+        </div>
+      </div>
+      <div class="status-pills" id="modelStatus">
+        <span class="pill pill-muted">Checking models...</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="container backend-bar hidden" id="backendBar">
+    <div class="backend-bar-inner">
+      <div>
+        <strong>Static Demo Mode (Vercel):</strong>
+        <span class="muted">Precomputed held-out CT/ROI samples, metrics, and Grad-CAM++/SHAP work directly. For live custom scan inference, connect a running <code>app.py</code> backend URL (local or Docker/HF Space):</span>
+      </div>
+      <div class="backend-controls">
+        <input id="backendUrlInput" type="url" placeholder="https://your-backend-url or http://127.0.0.1:8000" />
+        <button type="button" class="btn-secondary btn-compact" id="saveBackendUrlBtn">Connect</button>
+        <button type="button" class="btn-secondary btn-compact" id="clearBackendUrlBtn">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-grid">
+    <!-- Left Column: Patient Scan Input -->
+    <section class="card input-card">
+      <h2>1. Patient Scan Input</h2>
+      <p class="help-text">
+        Upload an abdominal CT slice or cropped pancreatic ROI (<code>.png</code>, <code>.jpg</code>,
+        <code>.npz</code>, <code>.npy</code>, or 3D <code>.nii/.nii.gz</code>) to check whether the patient shows
+        signs of pancreatic disease (<strong>Pancreatitis</strong> or <strong>Cancer</strong>) or a <strong>Normal</strong> pancreas.
+      </p>
+
+      <form id="predictForm">
+        <div class="two-col">
+          <div class="form-row">
+            <label for="patientId">Patient ID / Reference</label>
+            <input id="patientId" name="patient_id" type="text" value="Patient-001" placeholder="e.g. PAT-2026-01" required />
+          </div>
+
+          <div class="form-row">
+            <label for="scanDate">Scan / Entry Date *</label>
+            <input id="scanDate" name="scan_date" type="date" required />
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <input id="fileInput" name="file" type="file" accept=".png,.jpg,.jpeg,.bmp,.npy,.npz,.nii,.nii.gz,.gz" hidden />
+          <div class="dropzone-content">
+            <div class="upload-icon">+</div>
+            <p class="drop-title" id="fileLabel">Click to browse or drag &amp; drop CT scan / ROI image</p>
+            <p class="drop-sub">Supports PNG, JPG, NPZ, NPY, NIfTI (.nii / .nii.gz)</p>
+          </div>
+        </div>
+
+        <div class="preview-box hidden" id="uploadPreviewBox">
+          <span class="preview-label">Selected File Preview</span>
+          <img id="uploadPreviewImg" alt="Selected scan preview" />
+        </div>
+
+        <div class="options-grid">
+          <label class="toggle">
+            <input type="checkbox" id="useUnet" name="use_unet" checked />
+            <span>
+              <strong>Run Stage 1 U-Net ROI Cropping</strong>
+              <small>Enable for full abdominal CT slices; uncheck if already uploading a cropped pancreas ROI</small>
+            </span>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="computeShap" name="compute_shap" />
+            <span>
+              <strong>Include SHAP Pixel Attribution</strong>
+              <small>Adds SHAP map (~10-15s extra on CPU; Grad-CAM++ is always included)</small>
+            </span>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="saveToDataset" name="save_to_dataset" checked />
+            <span>
+              <strong>Add Patient Data &amp; Scan to Dataset</strong>
+              <small>Saves ROI image, Scan Date, Patient ID, and label to <code>user_cls_manifest.csv</code> &amp; <code>cls_manifest_combined.csv</code></small>
+            </span>
+          </label>
+        </div>
+
+        <div class="dataset-fields" id="datasetFields">
+          <div class="two-col">
+            <div class="form-row">
+              <label for="datasetLabel">Dataset Label</label>
+              <select id="datasetLabel" name="dataset_label">
+                <option value="auto">Auto (Use Model Prediction)</option>
+                <option value="normal">Normal Pancreas</option>
+                <option value="pancreatitis">Pancreatitis</option>
+                <option value="cancer">Pancreatic Cancer</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="datasetStage">Stage / Status</label>
+              <select id="datasetStage" name="dataset_stage">
+                <option value="unknown">Unknown</option>
+                <option value="none">None (Normal)</option>
+                <option value="early">Early Stage</option>
+                <option value="advanced">Advanced Stage</option>
+                <option value="acute">Acute / Chronic</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="datasetSource">Clinical Source / Hospital</label>
+            <input id="datasetSource" name="dataset_source" type="text" value="web_upload" placeholder="e.g. Vignan_CT_Lab" />
+          </div>
+        </div>
+
+        <div class="form-row slice-row" id="sliceRow">
+          <label for="sliceIdx">Axial Slice Index (Optional for 3D NIfTI)</label>
+          <input id="sliceIdx" name="slice_idx" type="number" min="0" placeholder="Auto (middle slice)" />
+        </div>
+
+        <div class="btn-group">
+          <button type="submit" class="btn-primary" id="submitBtn">
+            Analyze Patient Scan
+          </button>
+          <button type="button" class="btn-secondary" id="saveOnlyBtn">
+            Save Only to Dataset
+          </button>
+        </div>
+      </form>
+
+      <div id="datasetToast" class="toast hidden"></div>
+
+      <div class="samples-section">
+        <h3>Or Test Instantly with Held-Out Dataset Samples</h3>
+        <div id="samplesList" class="samples-list">
+          <span class="muted">Loading test samples...</span>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Research Prototype Notice:</strong> Stage 1 U-Net was trained on real <code>Task002_Pancreas</code> CT volumes.
+        Stage 2 3-class classification weights currently include real normal ROIs paired with synthetic pancreatitis/cancer demo counterparts until hospital/PANORAMA scans are connected. Not for clinical diagnosis.
+      </div>
+    </section>
+
+    <!-- Right Column: Diagnostic Results & Explainability -->
+    <section class="card results-card">
+      <div class="results-header">
+        <h2>2. Diagnostic Result &amp; Visual Explanation</h2>
+        <span class="patient-tag hidden" id="resultPatientTag"></span>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <p>Upload a patient scan or click a held-out sample on the left to view:</p>
+        <ul>
+          <li><strong>Disease Screening Verdict</strong> (Normal vs. Pancreatitis / Cancer)</li>
+          <li><strong>Class Probability Distribution</strong> across all 3 categories</li>
+          <li><strong>U-Net Pancreas Segmentation</strong>, <strong>Grad-CAM++</strong>, and <strong>SHAP</strong> maps</li>
+        </ul>
+      </div>
+
+      <div id="loadingState" class="loading-state hidden">
+        <div class="spinner"></div>
+        <p>Running U-Net segmentation, ResNet50-CBAM classification, and explainability maps...</p>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <div id="resultsContent" class="hidden">
+        <div id="verdictBanner" class="verdict-banner">
+          <div>
+            <span class="verdict-pill" id="verdictBadge"></span>
+            <h3 id="verdictTitle"></h3>
+            <p id="verdictSummary"></p>
+          </div>
+          <div class="confidence-box">
+            <span class="conf-label">Confidence</span>
+            <span class="conf-value" id="confidenceVal">--%</span>
+            <span class="conf-sub" id="diseaseRiskVal">Disease Risk: --%</span>
+          </div>
+        </div>
+
+        <div class="prob-section">
+          <h3>Class Probabilities</h3>
+          <div class="prob-bars" id="probBars"></div>
+          <div class="meta-strip" id="metaStrip"></div>
+        </div>
+
+        <div class="xai-section">
+          <div class="xai-header">
+            <h3>Visual Explainability</h3>
+            <a id="downloadCombined" class="btn-link" href="#" download="pancreas_diagnosis.png">Download Combined Report</a>
+          </div>
+          <div class="panels-grid" id="panelsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Full-Width Row: Model Validation & Ablation Metrics -->
+    <section class="card metrics-card">
+      <div class="metrics-header">
+        <h2>3. Model Validation &amp; Test Performance Summary</h2>
+        <span class="muted">Evaluated on held-out patient-level splits</span>
+      </div>
+      <div id="metricsBody" class="metrics-body">
+        <span class="muted">Loading evaluation metrics...</span>
+      </div>
+    </section>
+
+    <!-- User Dataset Contributions -->
+    <section class="card metrics-card">
+      <div class="metrics-header">
+        <h2>4. Dataset Contributions &amp; Saved Patient Records</h2>
+        <div class="dataset-actions">
+          <span class="muted" id="datasetManifestLabel">Loading dataset status...</span>
+          <button type="button" class="btn-link hidden" id="exportCsvBtn">Download CSV</button>
+        </div>
+      </div>
+      <div id="datasetBody" class="metrics-body">
+        <span class="muted">Loading dataset records...</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="./static/app.js"></script>
+</body>
+</html>

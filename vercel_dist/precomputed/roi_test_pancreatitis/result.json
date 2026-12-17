@@ -1,0 +1,28 @@
+{
+  "run_id": "roi_test_pancreatitis",
+  "patient_id": "Demo-PANCREATITIS",
+  "filename": "roi_pancreatitis_071_z0036.png",
+  "prediction": "pancreatitis",
+  "disease_detected": true,
+  "severity": "moderate",
+  "verdict_title": "Disease Detected: Pancreatitis Indicators",
+  "verdict_summary": "The classifier detected inflammatory imaging patterns consistent with pancreatitis. Clinical correlation and laboratory markers are recommended.",
+  "confidence": 0.45159798860549927,
+  "disease_probability": 0.6982678771018982,
+  "probabilities": {
+    "normal": 0.3017321527004242,
+    "pancreatitis": 0.45159798860549927,
+    "cancer": 0.24666988849639893
+  },
+  "slice_idx": 0,
+  "total_slices": 1,
+  "pancreas_area_pct": 0.0,
+  "used_unet_segmentation": false,
+  "combined_image_url": "./precomputed/roi_test_pancreatitis/combined_explain.png",
+  "panel_urls": {
+    "segmentation": "./precomputed/roi_test_pancreatitis/segmentation.png",
+    "roi": "./precomputed/roi_test_pancreatitis/roi.png",
+    "gradcam": "./precomputed/roi_test_pancreatitis/gradcam.png",
+    "shap": "./precomputed/roi_test_pancreatitis/shap.png"
+  }
+}

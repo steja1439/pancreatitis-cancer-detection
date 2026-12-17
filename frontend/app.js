@@ -1,3 +1,27 @@
+const BACKEND_STORAGE_KEY = "pancreas_backend_url";
+
+function getConfiguredBackendUrl() {
+  const saved = (localStorage.getItem(BACKEND_STORAGE_KEY) || "").trim().replace(/\/+$/, "");
+  return saved;
+}
+
+function apiUrl(path) {
+  const base = getConfiguredBackendUrl();
+  return base ? `${base}${path}` : path;
+}
+
+function assetUrl(path) {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = getConfiguredBackendUrl();
+  if (base && path.startsWith("/artifacts/")) {
+    return `${base}${path}`;
+  }
+  return path;
+}
+
+let STATIC_MODE = false;
+
 const fileInput = document.getElementById("fileInput");
 const dropzone = document.getElementById("dropzone");
 const fileLabel = document.getElementById("fileLabel");
@@ -11,6 +35,12 @@ const datasetFields = document.getElementById("datasetFields");
 const datasetToast = document.getElementById("datasetToast");
 const scanDateInput = document.getElementById("scanDate");
 
+const backendBar = document.getElementById("backendBar");
+const backendUrlInput = document.getElementById("backendUrlInput");
+const saveBackendUrlBtn = document.getElementById("saveBackendUrlBtn");
+const clearBackendUrlBtn = document.getElementById("clearBackendUrlBtn");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+
 // Default scan date to today's local date (user can pick any required date)
 if (scanDateInput && !scanDateInput.value) {
   const now = new Date();
@@ -23,6 +53,28 @@ if (scanDateInput && !scanDateInput.value) {
 if (saveToDatasetCheckbox) {
   saveToDatasetCheckbox.addEventListener("change", () => {
     datasetFields.classList.toggle("hidden", !saveToDatasetCheckbox.checked);
+  });
+}
+
+if (backendUrlInput) {
+  backendUrlInput.value = getConfiguredBackendUrl();
+}
+if (saveBackendUrlBtn) {
+  saveBackendUrlBtn.addEventListener("click", () => {
+    const val = (backendUrlInput.value || "").trim().replace(/\/+$/, "");
+    if (val) {
+      localStorage.setItem(BACKEND_STORAGE_KEY, val);
+    } else {
+      localStorage.removeItem(BACKEND_STORAGE_KEY);
+    }
+    window.location.reload();
+  });
+}
+if (clearBackendUrlBtn) {
+  clearBackendUrlBtn.addEventListener("click", () => {
+    localStorage.removeItem(BACKEND_STORAGE_KEY);
+    if (backendUrlInput) backendUrlInput.value = "";
+    window.location.reload();
   });
 }
 
@@ -40,7 +92,10 @@ function setStatusPills(data) {
   const unetPill = data.unet_ready
     ? '<span class="pill pill-ok">U-Net Segmentation Ready</span>'
     : '<span class="pill pill-warn">U-Net Not Found</span>';
-  container.innerHTML = `${unetPill} ${clsPill}`;
+  const modePill = STATIC_MODE
+    ? '<span class="pill pill-warn">Vercel Static Demo</span>'
+    : '<span class="pill pill-ok">Live ML Backend</span>';
+  container.innerHTML = `${modePill} ${unetPill} ${clsPill}`;
 }
 
 function showSelectedFile(file) {
@@ -154,7 +209,8 @@ function renderResult(data) {
 
   const downloadLink = document.getElementById("downloadCombined");
   if (data.combined_image_url) {
-    downloadLink.href = `${data.combined_image_url}?t=${Date.now()}`;
+    const url = assetUrl(data.combined_image_url);
+    downloadLink.href = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
     downloadLink.classList.remove("hidden");
   } else {
     downloadLink.classList.add("hidden");
@@ -170,21 +226,44 @@ function renderResult(data) {
 
   panelsGrid.innerHTML = panelMeta
     .filter(([key]) => data.panel_urls && data.panel_urls[key])
-    .map(
-      ([key, title]) => `
+    .map(([key, title]) => {
+      const url = assetUrl(data.panel_urls[key]);
+      return `
         <div class="panel-card">
           <h4>${title}</h4>
-          <img src="${data.panel_urls[key]}?t=${Date.now()}" alt="${title}" />
+          <img src="${url}?t=${Date.now()}" alt="${title}" />
         </div>
-      `
-    )
+      `;
+    })
     .join("");
+}
+
+function getLocalRecords() {
+  try {
+    return JSON.parse(localStorage.getItem("pancreas_user_records") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalRecord(record) {
+  const existing = getLocalRecords();
+  existing.push(record);
+  localStorage.setItem("pancreas_user_records", JSON.stringify(existing));
+  return existing;
 }
 
 predictForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!fileInput.files.length) {
     showError("Please choose a patient scan file (.png, .jpg, .npz, .npy, .nii) or click a test sample below.");
+    return;
+  }
+
+  if (STATIC_MODE) {
+    showError(
+      "Live custom scan inference requires connecting a running PyTorch backend URL in the bar at the top (or running python app.py locally). You can test all 4 held-out scans below or click 'Save Only to Dataset' to record patient entries with dates."
+    );
     return;
   }
 
@@ -205,7 +284,7 @@ predictForm.addEventListener("submit", async (e) => {
 
   setLoading(true);
   try {
-    const res = await fetch("/api/predict", { method: "POST", body: formData });
+    const res = await fetch(apiUrl("/api/predict"), { method: "POST", body: formData });
     const payload = await res.json();
     if (!res.ok) throw new Error(payload.detail || "Prediction failed.");
     renderResult(payload);
@@ -236,6 +315,27 @@ if (saveOnlyBtn) {
       return;
     }
 
+    if (STATIC_MODE) {
+      const pid = document.getElementById("patientId").value || "Patient-001";
+      const rec = {
+        patient_id: pid,
+        scan_date: scanDateInput.value,
+        image_path: fileInput.files[0].name,
+        label: chosenLabel,
+        stage: document.getElementById("datasetStage").value,
+        split: "train",
+        source: document.getElementById("datasetSource").value || "vercel_web_upload",
+      };
+      const all = saveLocalRecord(rec);
+      showDatasetToast({
+        record: rec,
+        user_total: all.length,
+        combined_total: 219 + all.length,
+      });
+      await loadDatasetSummary();
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", fileInput.files[0]);
     formData.append("patient_id", document.getElementById("patientId").value || "Patient-001");
@@ -251,7 +351,7 @@ if (saveOnlyBtn) {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/dataset/add", { method: "POST", body: formData });
+      const res = await fetch(apiUrl("/api/dataset/add"), { method: "POST", body: formData });
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.detail || "Failed to save record.");
       loadingState.classList.add("hidden");
@@ -268,15 +368,23 @@ if (saveOnlyBtn) {
 }
 
 async function runSample(sample) {
-  const formData = new FormData();
-  formData.append("sample_path", sample.path);
-  formData.append("patient_id", `Demo-${sample.ground_truth.toUpperCase()}`);
-  formData.append("use_unet", sample.mode === "full_ct" ? "true" : "false");
-  formData.append("compute_shap", document.getElementById("computeShap").checked ? "true" : "false");
-
   setLoading(true);
   try {
-    const res = await fetch("/api/predict-sample", { method: "POST", body: formData });
+    if (STATIC_MODE && sample.precomputed_url) {
+      const res = await fetch(sample.precomputed_url);
+      if (!res.ok) throw new Error("Precomputed sample result not found.");
+      const payload = await res.json();
+      renderResult(payload);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("sample_path", sample.path);
+    formData.append("patient_id", `Demo-${sample.ground_truth.toUpperCase()}`);
+    formData.append("use_unet", sample.mode === "full_ct" ? "true" : "false");
+    formData.append("compute_shap", document.getElementById("computeShap").checked ? "true" : "false");
+
+    const res = await fetch(apiUrl("/api/predict-sample"), { method: "POST", body: formData });
     const payload = await res.json();
     if (!res.ok) throw new Error(payload.detail || "Sample prediction failed.");
     renderResult(payload);
@@ -284,23 +392,45 @@ async function runSample(sample) {
     showError(err.message);
   } finally {
     submitBtn.disabled = false;
+    if (saveOnlyBtn) saveOnlyBtn.disabled = false;
   }
+}
+
+async function fetchJsonWithStaticFallback(apiPath, staticPath) {
+  try {
+    const res = await fetch(apiUrl(apiPath));
+    const ctype = res.headers.get("content-type") || "";
+    if (res.ok && ctype.includes("application/json")) {
+      return { data: await res.json(), isStatic: false };
+    }
+  } catch {
+    // Fall through to static bundle
+  }
+  const sRes = await fetch(staticPath);
+  if (!sRes.ok) throw new Error(`Failed loading ${staticPath}`);
+  return { data: await sRes.json(), isStatic: true };
 }
 
 async function initDashboard() {
   try {
-    const healthRes = await fetch("/api/health");
-    setStatusPills(await healthRes.json());
+    const { data, isStatic } = await fetchJsonWithStaticFallback("/api/health", "./data/health.json");
+    STATIC_MODE = isStatic;
+    if (STATIC_MODE && backendBar) {
+      backendBar.classList.remove("hidden");
+    }
+    setStatusPills(data);
   } catch {
+    STATIC_MODE = true;
+    if (backendBar) backendBar.classList.remove("hidden");
     setStatusPills({ classifier_ready: false, unet_ready: false });
   }
 
   try {
-    const smpRes = await fetch("/api/samples");
-    const { samples } = await smpRes.json();
+    const { data } = await fetchJsonWithStaticFallback("/api/samples", "./data/samples.json");
+    const samples = data.samples;
     const list = document.getElementById("samplesList");
     if (!samples || !samples.length) {
-      list.innerHTML = '<span class="muted">No test samples found. Run the training pipeline first.</span>';
+      list.innerHTML = '<span class="muted">No test samples found.</span>';
     } else {
       list.innerHTML = "";
       samples.forEach((s) => {
@@ -317,57 +447,71 @@ async function initDashboard() {
   }
 
   try {
-    const metRes = await fetch("/api/metrics");
-    const m = await metRes.json();
+    const { data: m } = await fetchJsonWithStaticFallback("/api/metrics", "./data/metrics.json");
     const body = document.getElementById("metricsBody");
     const cls = m.classification_test;
     const seg = m.segmentation && m.segmentation.test;
     if (!cls && !seg) {
       body.innerHTML = '<span class="muted">Metrics not available yet. Run python run_pipeline.py.</span>';
-      return;
-    }
-
-    const kpis = `
-      <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-label">Stage 2 Test Accuracy</div><div class="kpi-val">${cls ? (cls.accuracy * 100).toFixed(2) + "%" : "--"}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Stage 2 Macro-F1</div><div class="kpi-val">${cls ? (cls.f1_macro * 100).toFixed(2) + "%" : "--"}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Stage 2 ROC-AUC (OvR)</div><div class="kpi-val">${cls && cls.roc_auc_ovr ? cls.roc_auc_ovr.toFixed(4) : "--"}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Stage 2 Specificity</div><div class="kpi-val">${cls ? (cls.specificity_macro * 100).toFixed(2) + "%" : "--"}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Stage 1 U-Net Test Dice</div><div class="kpi-val">${seg ? seg.dice.toFixed(4) : "--"}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Stage 1 U-Net Test IoU</div><div class="kpi-val">${seg ? seg.iou.toFixed(4) : "--"}</div></div>
-      </div>
-    `;
-
-    let table = "";
-    if (m.ablation && m.ablation.length) {
-      const rowsHtml = m.ablation
-        .map(
-          (r) => `
-          <tr>
-            <td>${r.experiment}</td>
-            <td>${r.input_mode}</td>
-            <td>${r.loss}</td>
-            <td>${(Number(r.accuracy) * 100).toFixed(2)}%</td>
-            <td>${(Number(r.f1_macro) * 100).toFixed(2)}%</td>
-            <td>${Number(r.roc_auc_ovr).toFixed(4)}</td>
-          </tr>
-        `
-        )
-        .join("");
-      table = `
-        <table class="ablation-table">
-          <thead>
-            <tr><th>Experiment</th><th>Input</th><th>Loss</th><th>Test Acc</th><th>Macro-F1</th><th>ROC-AUC</th></tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+    } else {
+      const kpis = `
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-label">Stage 2 Test Accuracy</div><div class="kpi-val">${cls ? (cls.accuracy * 100).toFixed(2) + "%" : "--"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stage 2 Macro-F1</div><div class="kpi-val">${cls ? (cls.f1_macro * 100).toFixed(2) + "%" : "--"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stage 2 ROC-AUC (OvR)</div><div class="kpi-val">${cls && cls.roc_auc_ovr ? cls.roc_auc_ovr.toFixed(4) : "--"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stage 2 Specificity</div><div class="kpi-val">${cls ? (cls.specificity_macro * 100).toFixed(2) + "%" : "--"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stage 1 U-Net Test Dice</div><div class="kpi-val">${seg ? seg.dice.toFixed(4) : "--"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stage 1 U-Net Test IoU</div><div class="kpi-val">${seg ? seg.iou.toFixed(4) : "--"}</div></div>
+        </div>
       `;
-    }
 
-    body.innerHTML = kpis + table;
+      let plotsHtml = "";
+      if (m.plots && (m.plots.confusion_matrix || m.plots.roc_curves)) {
+        plotsHtml = '<div class="plots-grid">';
+        if (m.plots.confusion_matrix) {
+          plotsHtml += `<div class="plot-card"><h4>Test Confusion Matrix</h4><img src="${assetUrl(m.plots.confusion_matrix)}" alt="Confusion Matrix" /></div>`;
+        }
+        if (m.plots.roc_curves) {
+          plotsHtml += `<div class="plot-card"><h4>One-vs-Rest ROC Curves</h4><img src="${assetUrl(m.plots.roc_curves)}" alt="ROC Curves" /></div>`;
+        }
+        if (m.plots.cls_curves) {
+          plotsHtml += `<div class="plot-card"><h4>ResNet50+CBAM Training Curves</h4><img src="${assetUrl(m.plots.cls_curves)}" alt="Classifier Curves" /></div>`;
+        }
+        plotsHtml += "</div>";
+      }
+
+      let table = "";
+      if (m.ablation && m.ablation.length) {
+        const rowsHtml = m.ablation
+          .map(
+            (r) => `
+            <tr>
+              <td>${r.experiment}</td>
+              <td>${r.input_mode}</td>
+              <td>${r.loss}</td>
+              <td>${(Number(r.accuracy) * 100).toFixed(2)}%</td>
+              <td>${(Number(r.f1_macro) * 100).toFixed(2)}%</td>
+              <td>${Number(r.roc_auc_ovr).toFixed(4)}</td>
+            </tr>
+          `
+          )
+          .join("");
+        table = `
+          <table class="ablation-table">
+            <thead>
+              <tr><th>Experiment</th><th>Input</th><th>Loss</th><th>Test Acc</th><th>Macro-F1</th><th>ROC-AUC</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      body.innerHTML = kpis + plotsHtml + table;
+    }
   } catch {
     document.getElementById("metricsBody").innerHTML = '<span class="muted">Could not load metrics.</span>';
   }
+
   try {
     await loadDatasetSummary();
   } catch {
@@ -376,14 +520,46 @@ async function initDashboard() {
 }
 
 async function loadDatasetSummary() {
-  const res = await fetch("/api/dataset");
-  const ds = await res.json();
+  let ds;
+  if (!STATIC_MODE) {
+    const res = await fetch(apiUrl("/api/dataset"));
+    ds = await res.json();
+  } else {
+    const baseRes = await fetch("./data/dataset.json");
+    ds = await baseRes.json();
+    const localRecs = getLocalRecords();
+    localRecs.forEach((r) => {
+      ds.user_total += 1;
+      ds.combined_total += 1;
+      ds.combined_counts[r.label] = (ds.combined_counts[r.label] || 0) + 1;
+      ds.recent_records.unshift(r);
+    });
+    if (exportCsvBtn && localRecs.length > 0) {
+      exportCsvBtn.classList.remove("hidden");
+      exportCsvBtn.onclick = () => {
+        const headers = ["patient_id", "scan_date", "image_path", "label", "split", "source", "stage"];
+        const csvRows = [headers.join(",")].concat(
+          localRecs.map((r) => headers.map((h) => JSON.stringify(r[h] || "")).join(","))
+        );
+        const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "user_cls_manifest.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+    }
+  }
+
   const labelEl = document.getElementById("datasetManifestLabel");
   const bodyEl = document.getElementById("datasetBody");
   if (labelEl) {
-    labelEl.textContent = ds.active_manifest
-      ? `Active Manifest: ${ds.active_manifest}`
-      : `User Manifest: ${ds.user_manifest}`;
+    labelEl.textContent = STATIC_MODE
+      ? "Browser Session + Base Manifest (Download CSV supported)"
+      : ds.active_manifest
+        ? `Active Manifest: ${ds.active_manifest}`
+        : `User Manifest: ${ds.user_manifest}`;
   }
 
   const kpis = `

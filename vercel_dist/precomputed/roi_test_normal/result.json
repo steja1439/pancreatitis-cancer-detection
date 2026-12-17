@@ -1,0 +1,28 @@
+{
+  "run_id": "roi_test_normal",
+  "patient_id": "Demo-NORMAL",
+  "filename": "roi_normal_045_z0004.png",
+  "prediction": "normal",
+  "disease_detected": false,
+  "severity": "normal",
+  "verdict_title": "No Disease Detected: Normal Pancreas",
+  "verdict_summary": "The analyzed pancreatic region aligns with normal pancreatic parenchyma without malignant or inflammatory markers.",
+  "confidence": 0.7184692025184631,
+  "disease_probability": 0.28153082728385925,
+  "probabilities": {
+    "normal": 0.7184692025184631,
+    "pancreatitis": 0.12528212368488312,
+    "cancer": 0.15624870359897614
+  },
+  "slice_idx": 0,
+  "total_slices": 1,
+  "pancreas_area_pct": 0.0,
+  "used_unet_segmentation": false,
+  "combined_image_url": "./precomputed/roi_test_normal/combined_explain.png",
+  "panel_urls": {
+    "segmentation": "./precomputed/roi_test_normal/segmentation.png",
+    "roi": "./precomputed/roi_test_normal/roi.png",
+    "gradcam": "./precomputed/roi_test_normal/gradcam.png",
+    "shap": "./precomputed/roi_test_normal/shap.png"
+  }
+}

@@ -8,6 +8,7 @@ import uuid
 from typing import Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -39,6 +40,14 @@ app = FastAPI(
     title="Pancreatic Cancer Detection Portal",
     description="Explainable Hybrid U-Net + ResNet50-CBAM Diagnostic Interface",
     version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 if FRONTEND_DIR.exists():
