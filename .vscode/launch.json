@@ -15,6 +15,19 @@
       ]
     },
     {
+      "name": "Run Pytest Suite",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "args": [
+        "-v",
+        "tests/test_pipeline.py"
+      ]
+    },
+    {
       "name": "Run Full Pipeline (Default)",
       "type": "debugpy",
       "request": "launch",

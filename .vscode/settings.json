@@ -10,7 +10,8 @@
     "${workspaceFolder}"
   ],
   "terminal.integrated.env.windows": {
-    "PYTHONPATH": "${workspaceFolder}"
+    "PYTHONPATH": "${workspaceFolder}",
+    "PATH": "C:\\Users\\steja\\anaconda3;C:\\Users\\steja\\anaconda3\\Scripts;C:\\Users\\steja\\anaconda3\\Library\\bin;${env:PATH}"
   },
   "files.exclude": {
     "**/__pycache__": true,
